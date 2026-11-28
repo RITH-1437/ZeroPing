@@ -33,3 +33,14 @@ database/*.sqlite
 *.pem
 id_ed25519
 EC2_SSH_KEY
+
+# --- Secrets: never commit (added by projects audit 2026-11-28) ---
+.env
+.env.*
+!.env*.example
+*.pem
+*.key
+*.p12
+*.keystore
+*.jks
+*recovery-codes*.txt
