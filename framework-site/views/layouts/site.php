@@ -400,7 +400,7 @@ $bodyClass = $bodyClass ?? '';
             }
         })();
     </script>
-    <link rel="stylesheet" href="/assets/css/framework-site.css">
+    <link rel="stylesheet" href="/assets/css/framework-site.min.css">
     <link rel="stylesheet" href="/assets/css/terminal-footer.css">
     <?php foreach ($pageStyles as $stylesheet): ?>
         <link rel="stylesheet" href="<?= htmlspecialchars((string) $stylesheet, ENT_QUOTES, 'UTF-8') ?>">
