@@ -175,32 +175,47 @@ class SearchIndex
 
     private function highlight(string $content, array $terms): string
     {
-        foreach ($terms as $term) {
-            if ($term === '') {
-                continue;
-            }
-
-            $pattern = '/(' . preg_quote($term, '/') . ')/iu';
-
-            $content = preg_replace(
-                $pattern,
-                '<mark class="bg-blue-500/20 text-blue-600 dark:text-blue-400 rounded px-0.5">$1</mark>',
-                $content
-            );
-        }
+        $plain = html_entity_decode($content, ENT_QUOTES, 'UTF-8');
+        $cleanTerms = array_values(array_filter(array_unique(array_map('strval', $terms)), static fn (string $t): bool => $t !== ''));
+        usort($cleanTerms, static fn (string $a, string $b): int => mb_strlen($b) <=> mb_strlen($a));
 
         $maxLength = 300;
-
-        if (mb_strlen($content) > $maxLength) {
-            $pos = mb_strpos($content, '<mark');
-            if ($pos === false) {
-                $pos = 0;
+        if (mb_strlen($plain) > $maxLength) {
+            $firstPos = null;
+            foreach ($cleanTerms as $term) {
+                $pos = mb_stripos($plain, $term);
+                if ($pos !== false && ($firstPos === null || $pos < $firstPos)) {
+                    $firstPos = $pos;
+                }
             }
-            $start = max(0, $pos - 100);
-            $content = ($start > 0 ? '...' : '') . mb_substr($content, $start, $maxLength) . '...';
+            $start = $firstPos !== null ? max(0, $firstPos - 100) : 0;
+            $hasSuffix = mb_strlen($plain) > ($start + $maxLength);
+            $plain = ($start > 0 ? '...' : '') . mb_substr($plain, $start, $maxLength) . ($hasSuffix ? '...' : '');
         }
 
-        return $content;
+        if ($cleanTerms === []) {
+            return htmlspecialchars($plain, ENT_QUOTES, 'UTF-8');
+        }
+
+        $quoted = array_map(static fn (string $t): string => preg_quote($t, '/'), $cleanTerms);
+        $pattern = '/(' . implode('|', $quoted) . ')/iu';
+        $parts = preg_split($pattern, $plain, -1, PREG_SPLIT_DELIM_CAPTURE);
+
+        if ($parts === false) {
+            return htmlspecialchars($plain, ENT_QUOTES, 'UTF-8');
+        }
+
+        $out = '';
+        foreach ($parts as $index => $part) {
+            $escaped = htmlspecialchars($part, ENT_QUOTES, 'UTF-8');
+            if ($index % 2 === 1 && $part !== '') {
+                $out .= '<mark class="bg-blue-500/20 text-blue-600 dark:text-blue-400 rounded px-0.5">' . $escaped . '</mark>';
+            } else {
+                $out .= $escaped;
+            }
+        }
+
+        return $out;
     }
 
     private function buildFromDirectory(string $dir): array

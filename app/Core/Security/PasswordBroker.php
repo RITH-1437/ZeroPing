@@ -97,7 +97,7 @@ class PasswordBroker
     {
         return new DatabaseTokenRepository(
             Database::connect(),
-            (string) Config::get('app.key'),
+            (string) (Config::get('security.key') ?? Config::get('app.key') ?? ''),
             'password_resets',
             60
         );
